@@ -26,13 +26,25 @@ h1, h2, h3, p, label, .stMarkdown { color: #2c1e16 !important; }
 """, unsafe_allow_html=True)
 
 if "day" not in st.session_state:
-    st.session_state.update({
-        "day": 1, "money": 1500, "rep": 50,
-        "beans": 15, "milk": 15, "syrup": 5, "cups": 25, "cro": 5,
-        "p_esp": 110, "p_cap": 160, "p_raf": 220, "p_cro": 140,
-        "mach": False, "inter": False, "ad": False,
-        "weather": "☀️ Солнечно", "logs": [], "hist":, "achs": []
-    })
+    st.session_state.day = 1
+    st.session_state.money = 1500
+    st.session_state.rep = 50
+    st.session_state.beans = 15
+    st.session_state.milk = 15
+    st.session_state.syrup = 5
+    st.session_state.cups = 25
+    st.session_state.cro = 5
+    st.session_state.p_esp = 110
+    st.session_state.p_cap = 160
+    st.session_state.p_raf = 220
+    st.session_state.p_cro = 140
+    st.session_state.mach = False
+    st.session_state.inter = False
+    st.session_state.ad = False
+    st.session_state.weather = "☀️ Солнечно"
+    st.session_state.logs = list()
+    st.session_state.hist = list((1500,))
+    st.session_state.achs = list()
 
 st.image("https://unsplash.com", use_container_width=True)
 st.title("☕ Симулятор Кофейни PRO")
@@ -55,8 +67,9 @@ if st.session_state.rep >= 100:
         st.rerun()
     st.stop()
 
-days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб 🔥", "Вс 🔥"]
-wday = days[(st.session_state.day - 1) % 7]
+days = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб 🔥", "Вс 🔥")
+day_idx = (st.session_state.day - 1) % 7
+wday = days[day_idx]
 st.subheader(f"📅 День {st.session_state.day} ({wday}) | {st.session_state.weather}")
 
 c1, c2, c3 = st.columns(3)
@@ -67,7 +80,7 @@ st.progress(st.session_state.rep / 100)
 
 st.info(f"📦 Зерна: {st.session_state.beans} | Молоко: {st.session_state.milk} | Сироп: {st.session_state.syrup} | Стаканы: {st.session_state.cups} | Круассаны: {st.session_state.cro}")
 
-t1, t2, t3 = st.tabs(["🛒 Склад", "📋 Цены", "🛠️ Улучшения"])
+t1, t2, t3 = st.tabs(("🛒 Склад", "📋 Цены", "🛠️ Улучшения"))
 
 with t1:
     b1, b2 = st.columns(2)
@@ -106,14 +119,14 @@ with t3:
 
 if st.button("🚀 ОТКРЫТЬ КОФЕЙНЮ (Начать смену)", type="primary", use_container_width=True):
     s = st.session_state
-    log = [f"**📋 Итоги дня {s.day}:**"]
+    log = list((f"**📋 Итоги дня {s.day}:**",))
     cust = random.randint(6, 12) + s.rep // 10 + (4 if s.mach else 0) + (6 if s.ad else 0)
-    if (s.day - 1) % 7 in:
+    if day_idx >= 5:
         cust = int(cust * 1.5)
     s.ad = False
     rev, ok_cnt, bad_cnt = 0, 0, 0
     for _ in range(cust):
-        d = random.choice(["esp", "cap", "raf"])
+        d = random.choice(("esp", "cap", "raf"))
         if d == "esp" and s.p_esp <= 160 and s.beans > 0 and s.cups > 0:
             s.beans -= 1; s.cups -= 1; rev += s.p_esp; ok_cnt += 1
         elif d == "cap" and s.p_cap <= 230 and s.beans > 0 and s.milk > 0 and s.cups > 0:
@@ -140,7 +153,7 @@ if st.button("🚀 ОТКРЫТЬ КОФЕЙНЮ (Начать смену)", typ
     s.logs = log
     s.hist.append(s.money)
     s.day += 1
-    s.weather = random.choice(["☀️ Солнечно", "☁️ Облачно", "🌧️ Дождь"])
+    s.weather = random.choice(("☀️ Солнечно", "☁️ Облачно", "🌧️ Дождь"))
     st.rerun()
 
 for line in st.session_state.logs:
