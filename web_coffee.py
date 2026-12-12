@@ -7,7 +7,6 @@ st.set_page_config(page_title="Симулятор Кофейни PRO", page_icon
 st.markdown(
     """
     <style>
-    /* Плавный переливающийся кофейный фон */
     .stApp {
         background: linear-gradient(-45deg, #2c1e16, #4a3222, #6f4e37, #3e2723);
         background-size: 400% 400%;
@@ -20,7 +19,6 @@ st.markdown(
         100% { background-position: 0% 50%; }
     }
 
-    /* Полупрозрачная уютная карточка для игрового поля, чтобы текст легко читался */
     .block-container {
         background-color: rgba(255, 250, 244, 0.94);
         border-radius: 20px;
@@ -30,7 +28,6 @@ st.markdown(
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
     }
 
-    /* Делаем заголовки и текст контрастными кофейными */
     h1, h2, h3, p, label, .stMarkdown {
         color: #2c1e16 !important;
     }
@@ -254,3 +251,7 @@ if st.button("🚀 ОТКРЫТЬ КОФЕЙНЮ (Начать смену)", typ
         day_log.append(f"**⚡ Событие:** {ev_text}")
 
     customers = random.randint(6, 12) + int(st.session_state.reputation / 10)
+    if is_weekend:
+        customers = int(customers * 1.5)
+    if st.session_state.weather == "🌧️ Дождь":
+        customers = max(3, customers - 3)
