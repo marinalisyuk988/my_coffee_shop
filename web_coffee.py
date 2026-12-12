@@ -2,175 +2,250 @@
 import random
 import streamlit as st
 
-st.set_page_config(page_title="Симулятор Кофейни", page_icon="☕", layout="centered")
+st.set_page_config(page_title="Симулятор Кофейни PRO", page_icon="☕", layout="centered")
 
-# Инициализация всех переменных игры
+# --- ИНИЦИАЛИЗАЦИЯ ИГРЫ ---
 if "day" not in st.session_state:
     st.session_state.day = 1
-    st.session_state.money = 1000
+    st.session_state.money = 1500
     st.session_state.reputation = 50
-    st.session_state.beans = 10
-    st.session_state.milk = 10
-    st.session_state.cups = 15
-    st.session_state.price = 150
+    
+    # Склад
+    st.session_state.beans = 15
+    st.session_state.milk = 15
+    st.session_state.syrup = 5
+    st.session_state.cups = 25
+    st.session_state.croissants = 5
+    
+    # Цены в меню
+    st.session_state.price_espresso = 110
+    st.session_state.price_cappuccino = 160
+    st.session_state.price_raf = 220
+    st.session_state.price_croissant = 140
+    
+    # Улучшения
+    st.session_state.has_machine = False
+    st.session_state.has_interior = False
+    st.session_state.ad_active = False
+    
+    # Погода, статистика и достижения
+    st.session_state.weather = random.choice(["☀️ Солнечно", "☁️ Облачно", "🌧️ Дождь"])
     st.session_state.logs = []
-    st.session_state.money_history = [1000]  # История денег для графика
+    st.session_state.money_history = [1500]
+    st.session_state.perfect_streak = 0
+    st.session_state.achievements = []
 
-# Красивая картинка-баннер сверху
+# Дни недели
+DAYS_OF_WEEK = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота 🔥", "Воскресенье 🔥"]
+current_weekday = DAYS_OF_WEEK[(st.session_state.day - 1) % 7]
+is_weekend = (st.session_state.day - 1) % 7 in [5, 6]
+
+# Шапка
 st.image(
     "https://unsplash.com",
     use_container_width=True
 )
+st.title("☕ Симулятор Кофейни PRO")
 
-st.title("☕ Симулятор Кофейни")
-
-# Выдвижная панель с правилами
-with st.expander("📖 Правила игры (нажми, чтобы прочитать)"):
+# Правила
+with st.expander("📖 Правила и рецепты (нажми, чтобы открыть)"):
     st.markdown("""
-    * **🎯 Цель игры:** Развить свою кофейню и набрать **100 очков репутации**. Если баланс уйдет в минус — ты обанкротишься!
-    * **📦 Склад и рецепты:** На каждую чашку кофе тратится **1 порция зерен, 1 порция молока и 1 стаканчик**. Следи за запасами перед началом дня!
-    * **💰 Цены и клиенты:** Чем выше твоя репутация, тем больше людей приходит. Но если задрать цену выше 150 ₽, часть клиентов испугается и уйдет.
-    * **😡 Нехватка продуктов:** Если клиент пришел, а кофе не из чего сделать — он уйдет злым, и твоя репутация упадет.
-    * **🏠 Аренда:** Каждый вечер автоматически списывается **200 ₽** за аренду помещения.
+    * **🎯 Цель:** Набрать **100 репутации**. Если уйдешь в минус по деньгам — банкротство!
+    * **🧾 Рецепты:**
+      * **Эспрессо:** 1 зерна + 1 стакан
+      * **Капучино:** 1 зерна + 1 молоко + 1 стакан
+      * **Лавандовый раф:** 1 зерна + 1 молоко + 1 сироп + 1 стакан (повышает репутацию!)
+      * **Круассан:** готовая выпечка (непроданные вечером списываются!)
+    * **🌤️ Погода и выходные:** В субботу и воскресенье гостей в 1.5 раза больше. В дождь берут меньше, но любят уют.
+    * **🏠 Аренда:** Каждый вечер списывается **250 ₽**.
     """)
 
-# Проверка условий победы или поражения
+# Проверка конца игры
 if st.session_state.money < 0:
-    st.image("https://unsplash.com", width=300)
-    st.error("💀 БАНКРОТСТВО! У вас закончились деньги. Игра окончена.")
-    if st.button("🔄 Начать заново", type="primary"):
+    st.error("💀 БАНКРОТСТВО! Деньги закончились. Попробуйте лучше планировать закупки.")
+    if st.button("🔄 Начать новую игру", type="primary"):
         st.session_state.clear()
         st.rerun()
     st.stop()
 
 if st.session_state.reputation >= 100:
-    st.balloons()  # Праздничные шарики на весь экран!
-    st.image("https://unsplash.com", width=350)
-    st.success(f"🏆 ПОБЕДА! Ваша кофейня стала лучшей в городе за {st.session_state.day} дней!")
+    st.balloons()
+    st.success(f"🏆 ПОБЕДА! Вы построили лучшую кофейню в городе за {st.session_state.day} дней!")
     if st.button("🔄 Сыграть еще раз", type="primary"):
         st.session_state.clear()
         st.rerun()
     st.stop()
 
-# Верхняя панель показателей
-st.subheader(f"📅 День {st.session_state.day}")
+# Верхняя панель
+st.subheader(f"📅 День {st.session_state.day} ({current_weekday}) | {st.session_state.weather}")
+
 col1, col2, col3 = st.columns(3)
 col1.metric("💰 Баланс", f"{st.session_state.money} ₽")
 col2.metric("⭐ Репутация", f"{st.session_state.reputation} / 100")
-col3.metric("🏷️ Цена чашки", f"{st.session_state.price} ₽")
+col3.metric("🏆 Достижения", f"{len(st.session_state.achievements)} / 4")
 
-# Шкала прогресса до победы
-st.progress(st.session_state.reputation / 100, text="Прогресс до статуса лучшей кофейни города")
+st.progress(st.session_state.reputation / 100)
 
 # Склад
 st.info(
-    f"📦 **Склад:** 🫘 Зерна: **{st.session_state.beans}** | 🥛 Молоко: **{st.session_state.milk}** | 🥤 Стаканы: **{st.session_state.cups}**"
+    f"📦 **Склад:** 🫘 Зерна: **{st.session_state.beans}** | 🥛 Молоко: **{st.session_state.milk}** | "
+    f"🍯 Сироп: **{st.session_state.syrup}** | 🥤 Стаканы: **{st.session_state.cups}** | 🥐 Круассаны: **{st.session_state.croissants}**"
 )
 
+# Вкладки управления
+tab1, tab2, tab3, tab4 = st.tabs(["🛒 Склад", "📋 Меню и цены", "🛠️ Улучшения", "🏆 Достижения"])
+
+with tab1:
+    c1, c2 = st.columns(2)
+    with c1:
+        if st.button("🫘 Зерна (+10) — 250 ₽", use_container_width=True):
+            if st.session_state.money >= 250:
+                st.session_state.money -= 250
+                st.session_state.beans += 10
+                st.rerun()
+            else:
+                st.toast("Не хватает денег!", icon="❌")
+
+        if st.button("🥛 Молоко (+10) — 180 ₽", use_container_width=True):
+            if st.session_state.money >= 180:
+                st.session_state.money -= 180
+                st.session_state.milk += 10
+                st.rerun()
+            else:
+                st.toast("Не хватает денег!", icon="❌")
+
+        if st.button("🍯 Сироп (+5) — 200 ₽", use_container_width=True):
+            if st.session_state.money >= 200:
+                st.session_state.money -= 200
+                st.session_state.syrup += 5
+                st.rerun()
+            else:
+                st.toast("Не хватает денег!", icon="❌")
+
+    with c2:
+        if st.button("🥤 Стаканы (+20) — 150 ₽", use_container_width=True):
+            if st.session_state.money >= 150:
+                st.session_state.money -= 150
+                st.session_state.cups += 20
+                st.rerun()
+            else:
+                st.toast("Не хватает денег!", icon="❌")
+
+        if st.button("🥐 Круассаны (+5) — 300 ₽", use_container_width=True):
+            if st.session_state.money >= 300:
+                st.session_state.money -= 300
+                st.session_state.croissants += 5
+                st.rerun()
+            else:
+                st.toast("Не хватает денег!", icon="❌")
+        st.caption("⚠️ Непроданные круассаны портятся в конце дня!")
+
+with tab2:
+    m1, m2 = st.columns(2)
+    with m1:
+        st.session_state.price_espresso = st.slider("☕ Эспрессо (норма ~110 ₽)", 60, 250, st.session_state.price_espresso, 10)
+        st.session_state.price_cappuccino = st.slider("🥛 Капучино (норма ~160 ₽)", 100, 350, st.session_state.price_cappuccino, 10)
+    with m2:
+        st.session_state.price_raf = st.slider("🌸 Лавандовый раф (норма ~220 ₽)", 150, 450, st.session_state.price_raf, 10)
+        st.session_state.price_croissant = st.slider("🥐 Круассан (норма ~140 ₽)", 80, 300, st.session_state.price_croissant, 10)
+
+with tab3:
+    # Кофемашина
+    if not st.session_state.has_machine:
+        if st.button("⚡ Профессиональная кофемашина (1200 ₽) — больше гостей в час пик", use_container_width=True):
+            if st.session_state.money >= 1200:
+                st.session_state.money -= 1200
+                st.session_state.has_machine = True
+                st.toast("Кофемашина куплена!", icon="🎉")
+                st.rerun()
+            else:
+                st.toast("Недостаточно средств!", icon="❌")
+    else:
+        st.success("✅ Профессиональная кофемашина установлена (+4 гостя в день)")
+
+    # Интерьер
+    if not st.session_state.has_interior:
+        if st.button("🪴 Уютный интерьер и Wi-Fi (1000 ₽) — +2 репутации каждый день", use_container_width=True):
+            if st.session_state.money >= 1000:
+                st.session_state.money -= 1000
+                st.session_state.has_interior = True
+                st.toast("Интерьер обновлен!", icon="🎉")
+                st.rerun()
+            else:
+                st.toast("Недостаточно средств!", icon="❌")
+    else:
+        st.success("✅ Уютный интерьер и Wi-Fi (+2 к репутации ежедневно)")
+
+    # Реклама
+    if not st.session_state.ad_active:
+        if st.button("📢 Запустить рекламу в соцсетях (400 ₽) — приток гостей на 1 день", use_container_width=True):
+            if st.session_state.money >= 400:
+                st.session_state.money -= 400
+                st.session_state.ad_active = True
+                st.toast("Реклама запущена на сегодняшнюю смену!", icon="📣")
+                st.rerun()
+            else:
+                st.toast("Недостаточно средств!", icon="❌")
+    else:
+        st.info("📣 Реклама активна на сегодняшнюю смену!")
+
+with tab4:
+    all_ach = [
+        ("💰 Кофейный капиталист", "Накопить 5 000 ₽ на счету"),
+        ("⭐ Идеальный сервис", "Отработать 3 дня подряд без недовольных гостей"),
+        ("🛠️ Техно-магнат", "Купить кофемашину и обновить интерьер"),
+        ("👑 Легенда города", "Достичь 90 очков репутации")
+    ]
+    for title, desc in all_ach:
+        if title in st.session_state.achievements:
+            st.success(f"**{title}** — {desc} (Получено!)")
+        else:
+            st.write(f"🔒 **{title}** — {desc}")
+
 st.divider()
 
-# Блок закупок и цены
-left_col, right_col = st.columns(2)
-
-with left_col:
-    st.write("**🛒 Закупка продуктов**")
-    if st.button("🫘 Зерна (+10) — 300 ₽", use_container_width=True):
-        if st.session_state.money >= 300:
-            st.session_state.money -= 300
-            st.session_state.beans += 10
-            st.rerun()
-        else:
-            st.toast("Недостаточно денег!", icon="❌")
-
-    if st.button("🥛 Молоко (+10) — 200 ₽", use_container_width=True):
-        if st.session_state.money >= 200:
-            st.session_state.money -= 200
-            st.session_state.milk += 10
-            st.rerun()
-        else:
-            st.toast("Недостаточно денег!", icon="❌")
-
-    if st.button("🥤 Стаканы (+15) — 150 ₽", use_container_width=True):
-        if st.session_state.money >= 150:
-            st.session_state.money -= 150
-            st.session_state.cups += 15
-            st.rerun()
-        else:
-            st.toast("Недостаточно денег!", icon="❌")
-
-with right_col:
-    st.write("**⚙️ Настройки кофейни**")
-    new_price = st.slider(
-        "Цена за чашку кофе (₽)", 50, 400, st.session_state.price, step=10
-    )
-    if new_price != st.session_state.price:
-        st.session_state.price = new_price
-        st.rerun()
-    st.caption("💡 Оптимальная цена — 150 ₽. Дороже — меньше гостей.")
-
-st.divider()
-
-# Кнопка запуска рабочего дня
-if st.button("🚀 ОТКРЫТЬ КОФЕЙНЮ (Начать день)", type="primary", use_container_width=True):
-    day_log = [f"### 📋 Итоги дня {st.session_state.day}"]
+# --- ЗАПУСК РАБОЧЕГО ДНЯ ---
+if st.button("🚀 ОТКРЫТЬ КОФЕЙНЮ (Начать смену)", type="primary", use_container_width=True):
+    day_log = [f"### 📋 Итоги дня {st.session_state.day} ({current_weekday})"]
 
     # Случайное событие (25% шанс)
     if random.randint(1, 100) <= 25:
         events = [
-            ("🌟 Фуд-блогер похвалил ваш латте в соцсетях! (+10 репутации)", 10, 0),
-            ("🚰 В районе отключали воду на час, часть гостей ушла. (-8 репутации)", -8, 0),
-            ("💵 Вы нашли забытую купюру за кассой! (+200 ₽)", 0, 200),
-            ("🔧 Сломался капучинатор, срочный ремонт. (-350 ₽)", 0, -350),
-            ("🎶 Уличный музыкант собрал толпу у вашего входа! (+5 репутации)", 5, 0),
+            ("🌟 Местный блогер снял обзор на ваш раф! (+8 репутации)", 8, 0),
+            ("🚰 Утром отключили воду на час. (-6 репутации)", -6, 0),
+            ("💵 Найдены чаевые в банке за стойкой! (+250 ₽)", 0, 250),
+            ("🔧 Замена фильтра в кофемашине. (-300 ₽)", 0, -300),
+            ("🏢 Сотрудники соседнего офиса сделали крупный заказ! (+400 ₽)", 2, 400),
         ]
-        text, rep_c, mon_c = random.choice(events)
+        ev_text, rep_c, mon_c = random.choice(events)
         st.session_state.reputation = max(0, min(100, st.session_state.reputation + rep_c))
         st.session_state.money += mon_c
-        day_log.append(f"**⚡ Событие дня:** {text}")
+        day_log.append(f"**⚡ Событие:** {ev_text}")
 
-    # Расчет клиентов
-    base = random.randint(5, 12)
-    rep_bonus = int(st.session_state.reputation / 10)
-    penalty = max(0, (st.session_state.price - 150) // 20)
-    customers = max(1, base + rep_bonus - penalty)
+    # Расчет количества клиентов
+    customers = random.randint(6, 12) + int(st.session_state.reputation / 10)
+    if is_weekend:
+        customers = int(customers * 1.5)
+    if st.session_state.weather == "🌧️ Дождь":
+        customers = max(3, customers - 3)
+    elif st.session_state.weather == "☀️ Солнечно":
+        customers += 2
+    if st.session_state.has_machine:
+        customers += 4
+    if st.session_state.ad_active:
+        customers += 6
+        st.session_state.ad_active = False
 
+    revenue = 0
     served = 0
     missed = 0
+    sold_items = {"Эспрессо": 0, "Капучино": 0, "Раф": 0, "Круассан": 0}
+
     for _ in range(customers):
-        if st.session_state.beans > 0 and st.session_state.milk > 0 and st.session_state.cups > 0:
-            st.session_state.beans -= 1
-            st.session_state.milk -= 1
-            st.session_state.cups -= 1
-            st.session_state.money += st.session_state.price
-            served += 1
-        else:
-            missed += 1
+        drink = random.choices(["espresso", "cappuccino", "raf"], weights=[30, 45, 25])[0]
+        got_drink = False
 
-    rent = 200
-    st.session_state.money -= rent
-
-    day_log.append(f"👥 **Клиентов пришло:** {customers} | **Обслужено:** {served}")
-    day_log.append(f"💰 **Выручка:** +{served * st.session_state.price} ₽ *(Аренда: -{rent} ₽)*")
-
-    if missed > 0:
-        st.session_state.reputation = max(0, st.session_state.reputation - missed * 2)
-        day_log.append(f"😡 **Ушли без кофе:** {missed} чел. *(Репутация снижена!)*")
-    else:
-        st.session_state.reputation = min(100, st.session_state.reputation + 2)
-        day_log.append("😊 **Все клиенты довольны!** Репутация +2")
-
-    st.session_state.logs = day_log
-    st.session_state.money_history.append(st.session_state.money)
-    st.session_state.day += 1
-    st.rerun()
-
-# Вывод журнала событий
-if st.session_state.logs:
-    with st.container(border=True):
-        for line in st.session_state.logs:
-            st.markdown(line)
-
-# График финансов (появляется после первого дня)
-if len(st.session_state.money_history) > 1:
-    st.subheader("📈 Динамика бюджета")
-    st.line_chart(st.session_state.money_history)
+        if drink == "espresso":
+            if st.session_state.price_espresso <= 160 and st.session_state.beans >= 1 and st.session_state.cups >= 1:
+                st.session_state.beans -= 1
+                st.session_state.cups -= 1
