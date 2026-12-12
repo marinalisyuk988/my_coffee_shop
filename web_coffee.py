@@ -1,8 +1,43 @@
-
 import random
 import streamlit as st
 
 st.set_page_config(page_title="Симулятор Кофейни PRO", page_icon="☕", layout="centered")
+
+# --- АНИМИРОВАННЫЙ ФОН И СТИЛЬ КОФЕЙНИ ---
+st.markdown(
+    """
+    <style>
+    /* Плавный переливающийся кофейный фон */
+    .stApp {
+        background: linear-gradient(-45deg, #2c1e16, #4a3222, #6f4e37, #3e2723);
+        background-size: 400% 400%;
+        animation: coffeeGradient 15s ease infinite;
+    }
+
+    @keyframes coffeeGradient {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    /* Полупрозрачная уютная карточка для игрового поля, чтобы текст легко читался */
+    .block-container {
+        background-color: rgba(255, 250, 244, 0.94);
+        border-radius: 20px;
+        padding: 2rem 2.5rem !important;
+        margin-top: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Делаем заголовки и текст контрастными кофейными */
+    h1, h2, h3, p, label, .stMarkdown {
+        color: #2c1e16 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 # --- ИНИЦИАЛИЗАЦИЯ ИГРЫ ---
 if "day" not in st.session_state:
@@ -40,7 +75,7 @@ DAYS_OF_WEEK = ["Понедельник", "Вторник", "Среда", "Че�
 current_weekday = DAYS_OF_WEEK[(st.session_state.day - 1) % 7]
 is_weekend = (st.session_state.day - 1) % 7 in [5, 6]
 
-# Шапка
+# Шапка с картинкой кофе
 st.image(
     "https://unsplash.com",
     use_container_width=True
@@ -150,7 +185,6 @@ with tab2:
         st.session_state.price_croissant = st.slider("🥐 Круассан (норма ~140 ₽)", 80, 300, st.session_state.price_croissant, 10)
 
 with tab3:
-    # Кофемашина
     if not st.session_state.has_machine:
         if st.button("⚡ Профессиональная кофемашина (1200 ₽) — больше гостей в час пик", use_container_width=True):
             if st.session_state.money >= 1200:
@@ -163,7 +197,6 @@ with tab3:
     else:
         st.success("✅ Профессиональная кофемашина установлена (+4 гостя в день)")
 
-    # Интерьер
     if not st.session_state.has_interior:
         if st.button("🪴 Уютный интерьер и Wi-Fi (1000 ₽) — +2 репутации каждый день", use_container_width=True):
             if st.session_state.money >= 1000:
@@ -176,7 +209,6 @@ with tab3:
     else:
         st.success("✅ Уютный интерьер и Wi-Fi (+2 к репутации ежедневно)")
 
-    # Реклама
     if not st.session_state.ad_active:
         if st.button("📢 Запустить рекламу в соцсетях (400 ₽) — приток гостей на 1 день", use_container_width=True):
             if st.session_state.money >= 400:
@@ -208,7 +240,6 @@ st.divider()
 if st.button("🚀 ОТКРЫТЬ КОФЕЙНЮ (Начать смену)", type="primary", use_container_width=True):
     day_log = [f"### 📋 Итоги дня {st.session_state.day} ({current_weekday})"]
 
-    # Случайное событие (25% шанс)
     if random.randint(1, 100) <= 25:
         events = [
             ("🌟 Местный блогер снял обзор на ваш раф! (+8 репутации)", 8, 0),
@@ -222,30 +253,4 @@ if st.button("🚀 ОТКРЫТЬ КОФЕЙНЮ (Начать смену)", typ
         st.session_state.money += mon_c
         day_log.append(f"**⚡ Событие:** {ev_text}")
 
-    # Расчет количества клиентов
     customers = random.randint(6, 12) + int(st.session_state.reputation / 10)
-    if is_weekend:
-        customers = int(customers * 1.5)
-    if st.session_state.weather == "🌧️ Дождь":
-        customers = max(3, customers - 3)
-    elif st.session_state.weather == "☀️ Солнечно":
-        customers += 2
-    if st.session_state.has_machine:
-        customers += 4
-    if st.session_state.ad_active:
-        customers += 6
-        st.session_state.ad_active = False
-
-    revenue = 0
-    served = 0
-    missed = 0
-    sold_items = {"Эспрессо": 0, "Капучино": 0, "Раф": 0, "Круассан": 0}
-
-    for _ in range(customers):
-        drink = random.choices(["espresso", "cappuccino", "raf"], weights=[30, 45, 25])[0]
-        got_drink = False
-
-        if drink == "espresso":
-            if st.session_state.price_espresso <= 160 and st.session_state.beans >= 1 and st.session_state.cups >= 1:
-                st.session_state.beans -= 1
-                st.session_state.cups -= 1
